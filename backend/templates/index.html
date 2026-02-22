@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Insider Threat Dashboard</title>
+    <style>
+        body {
+            font-family: Arial;
+            background-color: #0f172a;
+            color: white;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        input {
+            width: 80%;
+            padding: 8px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #3b82f6;
+            border: none;
+            color: white;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .result {
+            margin-top: 20px;
+            font-size: 18px;
+        }
+
+        .bar-container {
+            background: #334155;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .bar {
+            height: 20px;
+            background: #ef4444;
+            width: 0%;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Insider Threat Detection Dashboard</h2>
+
+    <input type="number" id="total_logins" placeholder="Total Logins"><br>
+    <input type="number" id="after_hours_logins" placeholder="After Hours Logins"><br>
+    <input type="number" id="weekend_login" placeholder="Weekend Login (0 or 1)"><br>
+    <input type="number" id="file_open_count" placeholder="File Open Count"><br>
+    <input type="number" id="file_write_count" placeholder="File Write Count"><br>
+    <input type="number" id="file_copy_count" placeholder="File Copy Count"><br>
+    <input type="number" id="file_delete_count" placeholder="File Delete Count"><br>
+    <input type="number" id="writes_to_usb" placeholder="Writes to USB"><br>
+    <input type="number" id="reads_from_usb" placeholder="Reads from USB"><br>
+
+    <button onclick="predict()">Analyze Risk</button>
+
+    <div class="result" id="result"></div>
+
+    <div class="bar-container">
+        <div class="bar" id="riskBar"></div>
+    </div>
+</div>
+
+<script>
+async function predict() {
+    const data = {
+        total_logins: Number(document.getElementById("total_logins").value),
+        after_hours_logins: Number(document.getElementById("after_hours_logins").value),
+        weekend_login: Number(document.getElementById("weekend_login").value),
+        file_open_count: Number(document.getElementById("file_open_count").value),
+        file_write_count: Number(document.getElementById("file_write_count").value),
+        file_copy_count: Number(document.getElementById("file_copy_count").value),
+        file_delete_count: Number(document.getElementById("file_delete_count").value),
+        writes_to_usb: Number(document.getElementById("writes_to_usb").value),
+        reads_from_usb: Number(document.getElementById("reads_from_usb").value)
+    };
+
+    const response = await fetch("http://127.0.0.1:5000/predict", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    document.getElementById("result").innerHTML =
+        result.prediction === 1
+        ? "<span style='color:red;'>⚠ Suspicious Activity Detected</span>"
+        : "<span style='color:green;'>✔ Normal Activity</span>";
+
+    document.getElementById("riskBar").style.width =
+        (result.risk_probability * 100) + "%";
+}
+</script>
+
+</body>
+</html>
