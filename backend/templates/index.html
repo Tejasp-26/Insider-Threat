@@ -2,114 +2,133 @@
 <html>
 <head>
     <title>Insider Threat Dashboard</title>
-    <style>
-        body {
-            font-family: Arial;
-            background-color: #0f172a;
-            color: white;
-            text-align: center;
-            padding: 40px;
-        }
 
-        .container {
-            max-width: 600px;
-            margin: auto;
-            background: #1e293b;
-            padding: 20px;
-            border-radius: 10px;
-        }
-
-        input {
-            width: 80%;
-            padding: 8px;
-            margin: 5px;
-        }
-
-        button {
-            padding: 10px 20px;
-            background: #3b82f6;
-            border: none;
-            color: white;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-
-        .result {
-            margin-top: 20px;
-            font-size: 18px;
-        }
-
-        .bar-container {
-            background: #334155;
-            border-radius: 5px;
-            margin-top: 10px;
-        }
-
-        .bar {
-            height: 20px;
-            background: #ef4444;
-            width: 0%;
-            border-radius: 5px;
-        }
-    </style>
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body>
 
-<div class="container">
-    <h2>Insider Threat Detection Dashboard</h2>
+<body class="bg-dark text-light">
 
-    <input type="number" id="total_logins" placeholder="Total Logins"><br>
-    <input type="number" id="after_hours_logins" placeholder="After Hours Logins"><br>
-    <input type="number" id="weekend_login" placeholder="Weekend Login (0 or 1)"><br>
-    <input type="number" id="file_open_count" placeholder="File Open Count"><br>
-    <input type="number" id="file_write_count" placeholder="File Write Count"><br>
-    <input type="number" id="file_copy_count" placeholder="File Copy Count"><br>
-    <input type="number" id="file_delete_count" placeholder="File Delete Count"><br>
-    <input type="number" id="writes_to_usb" placeholder="Writes to USB"><br>
-    <input type="number" id="reads_from_usb" placeholder="Reads from USB"><br>
+<div class="container-fluid p-4">
 
-    <button onclick="predict()">Analyze Risk</button>
+    <!-- HEADER -->
+    <h1 class="text-center mb-2 fw-bold text-info">
+        🛡 Insider Threat Detection Dashboard
+    </h1>
 
-    <div class="result" id="result"></div>
+    <p class="text-center text-secondary mb-4">
+        Monitoring user behavior using anomaly detection, NLP, and activity patterns
+    </p>
 
-    <div class="bar-container">
-        <div class="bar" id="riskBar"></div>
+    <!-- SUMMARY CARDS -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-3">
+            <div class="card dashboard-card bg-gradient-primary text-center p-3">
+                <h2 id="totalUsers">0</h2>
+                <p>Total Users</p>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card dashboard-card bg-gradient-danger text-center p-3">
+                <h2 id="totalSuspicious">0</h2>
+                <p>High Risk Users</p>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card dashboard-card bg-gradient-warning text-center p-3">
+                <h2 id="avgRisk">0</h2>
+                <p>Average Risk Score</p>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card dashboard-card bg-gradient-success text-center p-3">
+                <h2 id="totalRecords">0</h2>
+                <p>Total Records</p>
+            </div>
+        </div>
+
     </div>
+
+    <!-- 🔥 SYSTEM INSIGHT -->
+    <div class="card dashboard-card p-3 mb-4">
+        <h5>🧠 System Insight</h5>
+        <p id="insightText" class="text-info">Loading insight...</p>
+    </div>
+
+    <!-- 🚨 ALERTS -->
+    <div class="card dashboard-card p-3 mb-4 border-danger">
+        <h5 class="text-danger">🚨 Live Threat Alerts</h5>
+        <ul id="alertsList" class="list-group"></ul>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-6">
+            <div class="card dashboard-card p-3">
+                <h5 class="mb-3">Risk Distribution</h5>
+                <div style="height:300px;">
+                    <canvas id="riskPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card dashboard-card p-3">
+                <h5 class="mb-3">System Risk Overview</h5>
+                <div style="height:300px;">
+                    <canvas id="riskBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 🔍 SEARCH -->
+    <input type="text" id="searchUser" class="form-control mb-3"
+           placeholder="🔍 Search user ID...">
+
+    <!-- TOP USERS TABLE -->
+    <div class="card dashboard-card p-3">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5>🚨 High-Risk Users</h5>
+            <span class="text-muted small">Sorted by risk score</span>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-dark table-hover align-middle">
+                <thead class="table-secondary text-dark">
+                    <tr>
+                        <th>User</th>
+                        <th>Risk Level</th>
+                        <th>Score</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+
+                <tbody id="topUsersTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
 </div>
 
-<script>
-async function predict() {
-    const data = {
-        total_logins: Number(document.getElementById("total_logins").value),
-        after_hours_logins: Number(document.getElementById("after_hours_logins").value),
-        weekend_login: Number(document.getElementById("weekend_login").value),
-        file_open_count: Number(document.getElementById("file_open_count").value),
-        file_write_count: Number(document.getElementById("file_write_count").value),
-        file_copy_count: Number(document.getElementById("file_copy_count").value),
-        file_delete_count: Number(document.getElementById("file_delete_count").value),
-        writes_to_usb: Number(document.getElementById("writes_to_usb").value),
-        reads_from_usb: Number(document.getElementById("reads_from_usb").value)
-    };
-
-    const response = await fetch("http://127.0.0.1:5000/predict", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(data)
-    });
-
-    const result = await response.json();
-
-    document.getElementById("result").innerHTML =
-        result.prediction === 1
-        ? "<span style='color:red;'>⚠ Suspicious Activity Detected</span>"
-        : "<span style='color:green;'>✔ Normal Activity</span>";
-
-    document.getElementById("riskBar").style.width =
-        (result.risk_probability * 100) + "%";
-}
-</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 
 </body>
 </html>

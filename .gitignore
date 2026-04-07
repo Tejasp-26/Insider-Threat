@@ -1,10 +1,22 @@
-# Ignore dataset files
+# Ignore dataset (large raw data)
 dataset/
 
-# Ignore python cache
+# Ignore outputs (optional but recommended)
+outputs/
+
+# Ignore Python cache
 __pycache__/
 *.pyc
 
 # Ignore virtual environment
 venv/
 .env
+
+# Mac system files
+.DS_Store
+
+# Jupyter (if any)
+.ipynb_checkpoints/
+
+# VS Code (optional)
+.vscode/

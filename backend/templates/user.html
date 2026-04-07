@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Deep Dive</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-dark text-light">
+
+<div class="container p-4">
+
+    <h2 class="mb-4">User Deep Dive: {{ user_id }}</h2>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-bg-danger shadow">
+                <div class="card-body text-center">
+                    <h4 id="suspiciousDays">0</h4>
+                    <p>Suspicious Days</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-bg-warning shadow">
+                <div class="card-body text-center">
+                    <h4 id="usbDays">0</h4>
+                    <p>USB Usage Days</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-bg-primary shadow">
+                <div class="card-body text-center">
+                    <h4 id="maxRisk">0</h4>
+                    <p>Max Risk Probability</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-bg-success shadow">
+                <div class="card-body text-center">
+                    <h4 id="totalDays">0</h4>
+                    <p>Total Days Recorded</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Risk Trend Chart -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <h5>Risk Trend Over Time</h5>
+            <canvas id="riskTrendChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Behavior Chart -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <h5>File Copy & USB Activity</h5>
+            <canvas id="behaviorChart"></canvas>
+        </div>
+    </div>
+
+    <a href="/" class="btn btn-secondary">Back to Dashboard</a>
+
+</div>
+
+<script>
+async function loadUserData() {
+    const response = await fetch("/api/user/{{ user_id }}");
+    const data = await response.json();
+
+    const dates = data.map(d => d.day);
+    const risks = data.map(d => d.probability);
+    const fileCopies = data.map(d => d.file_copy_count);
+    const usbWrites = data.map(d => d.usb_writes);
+
+    const suspiciousDays = data.filter(d => d.prediction === 1).length;
+    const usbDays = data.filter(d => d.writes_to_usb > 0).length;
+    const maxRisk = Math.max(...risks);
+
+    document.getElementById("suspiciousDays").innerText = suspiciousDays;
+    document.getElementById("usbDays").innerText = usbDays;
+    document.getElementById("maxRisk").innerText = maxRisk.toFixed(2);
+    document.getElementById("totalDays").innerText = data.length;
+
+    // Risk Trend Chart
+    new Chart(document.getElementById("riskTrendChart"), {
+        type: "line",
+        data: {
+            labels: dates,
+            datasets: [{
+                label: "Risk Probability",
+                data: risks,
+                borderColor: "#ef4444",
+                fill: false
+            }]
+        }
+    });
+
+    // Behavior Chart
+    new Chart(document.getElementById("behaviorChart"), {
+        type: "bar",
+        data: {
+            labels: dates,
+            datasets: [
+                {
+                    label: "File Copy Count",
+                    data: fileCopies,
+                    backgroundColor: "#3b82f6"
+                },
+                {
+                    label: "USB Writes",
+                    data: usbWrites,
+                    backgroundColor: "#f59e0b"
+                }
+            ]
+        }
+    });
+}
+
+loadUserData();
+</script>
+
+</body>
+</html>
